@@ -11,7 +11,7 @@ use solana_sdk::{
 
 use crate::{
     common::helper::*,
-    params::{DepositParams, InitializeParams},
+    params::{DepositParams, InitializeParams, WithdrawParams},
 };
 
 #[tokio::test]
@@ -144,10 +144,6 @@ async fn test_deposit() {
     let current_user_base_ata_balance_before = test_cli.get_current_user_base_ata_balance();
     let current_user_quote_ata_balance_before = test_cli.get_current_user_quote_ata_balance();
 
-    dbg!(base_vault_bal_before);
-    dbg!(quote_vault_bal_before);
-    dbg!(current_user_base_ata_balance_before);
-    dbg!(current_user_quote_ata_balance_before);
     let params = DepositParams {
         quote_atoms_to_deposit: 200,
         base_atoms_to_deposit: 10_000_000,
@@ -179,4 +175,76 @@ async fn test_deposit() {
     };
     let err = test_cli.deposit(&wrong_params).unwrap_err();
     assert_err_code(err, 6010);
+}
+
+#[tokio::test]
+async fn test_withdraw() {
+    let mut test_cli = test_client::TestClient::new(3);
+
+    let base_decimal = 9;
+    let quote_decimal = 6;
+
+    let init_user_base_bal = 100 * 10_u64.pow(base_decimal);
+    let init_user_quote_bal = 10000 * 10_u64.pow(quote_decimal);
+    test_cli.setup_env(
+        base_decimal as u8,
+        quote_decimal as u8,
+        init_user_base_bal,
+        init_user_quote_bal,
+    );
+
+    test_cli
+        .initialize(&InitializeParams {
+            num_quote_lots_per_quote_unit: 10000,
+            tick_size_in_quote_lots_per_base_unit: 10000,
+            num_base_lots_per_base_unit: 1000,
+            maker_fee_bps: 10,
+            taker_fee_bps: 20,
+            fee_collector: test_cli.admin,
+        })
+        .unwrap();
+
+    test_cli
+        .deposit(&DepositParams {
+            quote_atoms_to_deposit: 2000,
+            base_atoms_to_deposit: 10_000_000,
+        })
+        .unwrap();
+
+    let base_vault_bal_before = test_cli.get_base_vault_balance();
+    let quote_vault_bal_before = test_cli.get_quote_vault_balance();
+    let current_user_base_ata_balance_before = test_cli.get_current_user_base_ata_balance();
+    let current_user_quote_ata_balance_before = test_cli.get_current_user_quote_ata_balance();
+
+    let params = WithdrawParams {
+        quote_atoms_to_withdraw: 0,
+        base_atoms_to_withdraw: 5_000_000,
+    };
+
+    test_cli.withdraw(&params).unwrap();
+
+    assert_eq!(
+        base_vault_bal_before - test_cli.get_base_vault_balance(),
+        params.base_atoms_to_withdraw
+    );
+    assert_eq!(
+        quote_vault_bal_before - test_cli.get_quote_vault_balance(),
+        params.quote_atoms_to_withdraw
+    );
+    assert_eq!(
+        test_cli.get_current_user_base_ata_balance() - current_user_base_ata_balance_before,
+        params.base_atoms_to_withdraw
+    );
+    assert_eq!(
+        test_cli.get_current_user_quote_ata_balance() - current_user_quote_ata_balance_before,
+        params.quote_atoms_to_withdraw
+    );
+
+    // Error check! todo more
+    let wrong_params = WithdrawParams {
+        quote_atoms_to_withdraw: 0,
+        base_atoms_to_withdraw: 0,
+    };
+    let err = test_cli.withdraw(&wrong_params).unwrap_err();
+    assert_err_code(err, 6015);
 }

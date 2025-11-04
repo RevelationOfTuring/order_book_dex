@@ -1,6 +1,6 @@
 use crate::{
     common::helper::*,
-    params::{DepositParams, InitializeParams},
+    params::{DepositParams, InitializeParams, WithdrawParams},
     state::State,
 };
 use anchor_lang::{AnchorDeserialize, AnchorSerialize};
@@ -252,6 +252,42 @@ impl TestClient {
 
     pub fn deposit(&mut self, params: &DepositParams) -> TransactionResult {
         let discriminator = generate_discriminator("deposit");
+
+        let mut data = Vec::new();
+        data.extend_from_slice(&discriminator);
+        params.serialize(&mut data).unwrap();
+
+        let account_meta = vec![
+            AccountMeta::new(*self.current_signer(), true),
+            AccountMeta::new_readonly(self.state, false),
+            AccountMeta::new_readonly(self.mint_base, false),
+            AccountMeta::new_readonly(self.mint_quote, false),
+            AccountMeta::new(*self.current_user_base_ata(), false),
+            AccountMeta::new(*self.current_user_quote_ata(), false),
+            AccountMeta::new(self.base_vault, false),
+            AccountMeta::new(self.quote_vault, false),
+            AccountMeta::new(self.traders, false),
+            AccountMeta::new_readonly(TOKEN_PROGRAM_ID, false),
+        ];
+
+        let ix = Instruction {
+            program_id: self.testing_program_id,
+            accounts: account_meta,
+            data,
+        };
+
+        let tx = Transaction::new_signed_with_payer(
+            &[ix],
+            Some(self.current_signer()),
+            &[self.current_signer_keypair()],
+            self.svm.latest_blockhash(),
+        );
+
+        self.svm.send_transaction(tx)
+    }
+
+    pub fn withdraw(&mut self, params: &WithdrawParams) -> TransactionResult {
+        let discriminator = generate_discriminator("withdraw");
 
         let mut data = Vec::new();
         data.extend_from_slice(&discriminator);

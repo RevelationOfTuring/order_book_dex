@@ -33,7 +33,7 @@ pub struct Initialize<'info> {
         seeds=[b"base_vault"],
         bump,
         token::mint=base_mint,
-        token::authority=state,
+        token::authority=base_vault,
         token::token_program=token_program,
     )]
     pub base_vault: Box<InterfaceAccount<'info, TokenAccount>>,
@@ -44,7 +44,7 @@ pub struct Initialize<'info> {
         seeds=[b"quote_vault"],
         bump,
         token::mint=quote_mint,
-        token::authority=state,
+        token::authority=quote_vault,
         token::token_program=token_program,
     )]
     pub quote_vault: Box<InterfaceAccount<'info, TokenAccount>>,

@@ -15,3 +15,9 @@ pub struct DepositParams {
     pub quote_atoms_to_deposit: u64,
     pub base_atoms_to_deposit: u64,
 }
+
+#[derive(AnchorDeserialize, AnchorSerialize)]
+pub struct WithdrawParams {
+    pub quote_atoms_to_withdraw: u64,
+    pub base_atoms_to_withdraw: u64,
+}
