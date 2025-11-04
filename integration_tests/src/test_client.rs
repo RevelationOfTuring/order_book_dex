@@ -1,4 +1,8 @@
-use crate::{common::helper::*, params::InitializeParams, state::State};
+use crate::{
+    common::helper::*,
+    params::{DepositParams, InitializeParams},
+    state::State,
+};
 use anchor_lang::{AnchorDeserialize, AnchorSerialize};
 use anchor_spl::{token::ID as TOKEN_PROGRAM_ID, token_2022::ID as TOKEN_2022_PROGRAM_ID};
 use litesvm::{LiteSVM, types::TransactionResult};
@@ -19,7 +23,7 @@ pub struct TestClient {
     pub admin: Pubkey,
     pub users_keypairs: Vec<Keypair>,
     pub users: Vec<Pubkey>,
-    current_user_index: u8,
+    current_user_index: usize,
     pub testing_program_id: Pubkey,
     pub mint_base: Pubkey,
     pub mint_quote: Pubkey,
@@ -163,7 +167,7 @@ impl TestClient {
         );
     }
 
-    pub fn set_current_user_index(&mut self, index: u8) {
+    pub fn set_current_user_index(&mut self, index: usize) {
         self.current_user_index = index;
     }
 
@@ -204,6 +208,78 @@ impl TestClient {
             &[ix],
             Some(&self.admin),
             &[&self.admin_kepair],
+            self.svm.latest_blockhash(),
+        );
+
+        self.svm.send_transaction(tx)
+    }
+
+    #[inline(always)]
+    pub fn current_signer(&self) -> &Pubkey {
+        &self.users[self.current_user_index]
+    }
+
+    #[inline(always)]
+    pub fn current_signer_keypair(&self) -> &Keypair {
+        &self.users_keypairs[self.current_user_index]
+    }
+
+    #[inline(always)]
+    pub fn current_user_base_ata(&self) -> &Pubkey {
+        &self.atas_base[self.current_user_index]
+    }
+
+    #[inline(always)]
+    pub fn current_user_quote_ata(&self) -> &Pubkey {
+        &self.atas_quote[self.current_user_index]
+    }
+
+    pub fn get_base_vault_balance(&self) -> u64 {
+        check_atas_balance(&self.svm, &[self.base_vault])[0]
+    }
+
+    pub fn get_quote_vault_balance(&self) -> u64 {
+        check_atas_balance(&self.svm, &[self.quote_vault])[0]
+    }
+
+    pub fn get_current_user_base_ata_balance(&self) -> u64 {
+        check_atas_balance(&self.svm, &[*self.current_user_base_ata()])[0]
+    }
+
+    pub fn get_current_user_quote_ata_balance(&self) -> u64 {
+        check_atas_balance(&self.svm, &[*self.current_user_quote_ata()])[0]
+    }
+
+    pub fn deposit(&mut self, params: &DepositParams) -> TransactionResult {
+        let discriminator = generate_discriminator("deposit");
+
+        let mut data = Vec::new();
+        data.extend_from_slice(&discriminator);
+        params.serialize(&mut data).unwrap();
+
+        let account_meta = vec![
+            AccountMeta::new(*self.current_signer(), true),
+            AccountMeta::new_readonly(self.state, false),
+            AccountMeta::new_readonly(self.mint_base, false),
+            AccountMeta::new_readonly(self.mint_quote, false),
+            AccountMeta::new(*self.current_user_base_ata(), false),
+            AccountMeta::new(*self.current_user_quote_ata(), false),
+            AccountMeta::new(self.base_vault, false),
+            AccountMeta::new(self.quote_vault, false),
+            AccountMeta::new(self.traders, false),
+            AccountMeta::new_readonly(TOKEN_PROGRAM_ID, false),
+        ];
+
+        let ix = Instruction {
+            program_id: self.testing_program_id,
+            accounts: account_meta,
+            data,
+        };
+
+        let tx = Transaction::new_signed_with_payer(
+            &[ix],
+            Some(self.current_signer()),
+            &[self.current_signer_keypair()],
             self.svm.latest_blockhash(),
         );
 

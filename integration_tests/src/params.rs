@@ -9,3 +9,9 @@ pub struct InitializeParams {
     pub taker_fee_bps: u16,
     pub fee_collector: Pubkey,
 }
+
+#[derive(AnchorDeserialize, AnchorSerialize)]
+pub struct DepositParams {
+    pub quote_atoms_to_deposit: u64,
+    pub base_atoms_to_deposit: u64,
+}

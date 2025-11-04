@@ -57,6 +57,10 @@ pub struct DepositParams {
 }
 
 pub fn handle_deposit(ctx: Context<DepositOrWithdraw>, params: DepositParams) -> Result<()> {
+    require!(
+        params.base_atoms_to_deposit + params.quote_atoms_to_deposit != 0,
+        OrderBookDexErr::ZeroAtomsToDeposit
+    );
     let state = &ctx.accounts.state;
     let mut trader_tree = ctx.accounts.traders.load_mut()?;
     let user_key = ctx.accounts.user.key;
@@ -83,8 +87,9 @@ pub fn handle_deposit(ctx: Context<DepositOrWithdraw>, params: DepositParams) ->
             &ctx.accounts.base_mint,
             &ctx.accounts.user,
             &ctx.accounts.token_program,
-        )
-    } else if params.quote_atoms_to_deposit != 0 {
+        )?
+    }
+    if params.quote_atoms_to_deposit != 0 {
         require!(
             params.quote_atoms_to_deposit >= state.quote_lot_size,
             OrderBookDexErr::LessQuoteAtomsToDeposit
@@ -103,8 +108,7 @@ pub fn handle_deposit(ctx: Context<DepositOrWithdraw>, params: DepositParams) ->
             &ctx.accounts.quote_mint,
             &ctx.accounts.user,
             &ctx.accounts.token_program,
-        )
-    } else {
-        err!(OrderBookDexErr::ZeroAtomsToDeposit)
+        )?
     }
+    Ok(())
 }

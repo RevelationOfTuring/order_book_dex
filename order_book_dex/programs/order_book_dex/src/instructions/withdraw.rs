@@ -9,6 +9,10 @@ pub struct WithdrawParams {
 }
 
 pub fn handle_withdraw(ctx: Context<DepositOrWithdraw>, params: WithdrawParams) -> Result<()> {
+    require!(
+        params.base_atoms_to_withdraw + params.quote_atoms_to_withdraw != 0,
+        OrderBookDexErr::ZeroAtomsToWithdraw
+    );
     let state = &ctx.accounts.state;
     let mut trader_tree = ctx.accounts.traders.load_mut()?;
     let user_key = ctx.accounts.user.key;
@@ -40,8 +44,9 @@ pub fn handle_withdraw(ctx: Context<DepositOrWithdraw>, params: WithdrawParams) 
             &ctx.accounts.token_program,
             &[b"base_vault"],
             state.base_vault_bump,
-        )
-    } else if params.quote_atoms_to_withdraw != 0 {
+        )?
+    }
+    if params.quote_atoms_to_withdraw != 0 {
         require!(
             params.quote_atoms_to_withdraw % state.quote_lot_size == 0,
             OrderBookDexErr::InvalidQuoteAtomsToWithdraw
@@ -64,8 +69,7 @@ pub fn handle_withdraw(ctx: Context<DepositOrWithdraw>, params: WithdrawParams) 
             &ctx.accounts.token_program,
             &[b"quote_vault"],
             state.quote_vault_bump,
-        )
-    } else {
-        err!(OrderBookDexErr::ZeroAtomsToWithdraw)
+        )?
     }
+    Ok(())
 }
