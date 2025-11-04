@@ -12,7 +12,7 @@ pub use errors::OrderBookDexErr;
 pub use instructions::*;
 pub use state::*;
 
-declare_id!("AEwxSTLESpejBvzguCtNZqdMVtFLVXVxCGMpySNcJng5");
+declare_id!("eJMSc3Xc4pnaLDdCuQhYJ2eCHwBnjKc3uBZKZzi9HKU");
 
 #[program]
 pub mod order_book_dex {
