@@ -71,6 +71,7 @@ pub struct InitializeParams {
     pub taker_fee_bps: u16,
     pub fee_collector: Pubkey,
 }
+
 impl InitializeParams {
     pub fn validate(
         &self,
@@ -123,8 +124,8 @@ pub fn handle_initialize(ctx: Context<Initialize>, params: InitializeParams) -> 
         params.validate(base_mint.decimals as u32, quote_mint.decimals as u32)?;
 
     **ctx.accounts.state = State {
-        base_decimals: base_mint.decimals,
-        quote_decimals: quote_mint.decimals,
+        base_decimal: base_mint.decimals,
+        quote_decimal: quote_mint.decimals,
         base_vault_bump: ctx.bumps.base_vault,
         quote_vault_bump: ctx.bumps.quote_vault,
         maker_fee_bps: params.maker_fee_bps,

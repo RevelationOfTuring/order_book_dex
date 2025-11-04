@@ -6,26 +6,34 @@ use anchor_spl::{
         spl_associated_token_account::instruction::create_associated_token_account,
     },
     token::{
+        ID as TOKEN_PROGRAM_ID, Mint,
         spl_token::{
             instruction::{initialize_mint2, mint_to},
             state::Account,
         },
-        Mint, ID as TOKEN_PROGRAM_ID,
     },
     token_2022::{
+        ID as TOKEN_2022_PROGRAM_ID,
         spl_token_2022::{
             self,
             instruction::{initialize_mint2 as initialize_mint2_2022, mint_to as mint_to_2022},
             state::{Account as Account2022, Mint as Mint2022},
         },
-        ID as TOKEN_2022_PROGRAM_ID,
     },
 };
+use order_book_dex::ANCHOR_DISCRIMINATOR;
 
-use litesvm::LiteSVM;
+use litesvm::{LiteSVM, types::FailedTransactionMetadata};
 use solana_sdk::{
-    instruction::Instruction, program_pack::Pack, pubkey::Pubkey, rent::Rent, signature::Keypair,
-    signer::Signer, system_instruction::create_account, transaction::Transaction,
+    hash::hash,
+    instruction::{Instruction, InstructionError},
+    program_pack::Pack,
+    pubkey::Pubkey,
+    rent::Rent,
+    signature::Keypair,
+    signer::Signer,
+    system_instruction::create_account,
+    transaction::{Transaction, TransactionError},
 };
 
 pub fn create_token_mint(
@@ -235,4 +243,47 @@ pub fn check_sol_balance(svm: &LiteSVM, pks: &[Pubkey]) -> Vec<u64> {
     pks.iter()
         .map(|p: &Pubkey| svm.get_balance(p).unwrap())
         .collect()
+}
+
+pub fn create_common_account(
+    svm: &mut LiteSVM,
+    space: usize,
+    owner: &Pubkey,
+    payer_k: &Keypair,
+) -> Pubkey {
+    let account_k = Keypair::new();
+    let account = account_k.pubkey();
+    let payer = payer_k.pubkey();
+    let rent = Rent::default();
+    let create_account_ix = create_account(
+        &payer,
+        &account,
+        rent.minimum_balance(space),
+        space as u64,
+        owner,
+    );
+
+    let tx = Transaction::new_signed_with_payer(
+        &[create_account_ix],
+        Some(&payer),
+        &[&payer_k, &account_k],
+        svm.latest_blockhash(),
+    );
+
+    svm.send_transaction(tx).unwrap();
+    println!("Create an account: {}", account);
+    account
+}
+
+#[inline(always)]
+pub fn generate_discriminator(name: &str) -> Vec<u8> {
+    hash(format!("global:{}", name).as_bytes()).to_bytes()[..ANCHOR_DISCRIMINATOR].to_vec()
+}
+
+// utils to check expect error
+pub fn assert_err_code(err: FailedTransactionMetadata, expect_code: u32) {
+    assert_eq!(
+        err.err,
+        TransactionError::InstructionError(0, InstructionError::Custom(expect_code))
+    );
 }

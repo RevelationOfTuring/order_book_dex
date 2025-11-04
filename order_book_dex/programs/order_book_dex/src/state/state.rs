@@ -3,8 +3,8 @@ use anchor_lang::prelude::*;
 #[account]
 pub struct State {
     // token params
-    pub base_decimals: u8,
-    pub quote_decimals: u8,
+    pub base_decimal: u8,
+    pub quote_decimal: u8,
 
     // vault
     pub base_vault_bump: u8,

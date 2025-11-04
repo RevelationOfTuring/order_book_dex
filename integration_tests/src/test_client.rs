@@ -1,7 +1,16 @@
-use crate::common::helper::*;
-use litesvm::LiteSVM;
-use solana_sdk::{pubkey::Pubkey, signature::Keypair, signer::Signer};
-
+use crate::{common::helper::*, params::InitializeParams, state::State};
+use anchor_lang::{AnchorDeserialize, AnchorSerialize};
+use anchor_spl::{token::ID as TOKEN_PROGRAM_ID, token_2022::ID as TOKEN_2022_PROGRAM_ID};
+use litesvm::{LiteSVM, types::TransactionResult};
+use order_book_dex::{ANCHOR_DISCRIMINATOR, ID, ORDER_TREE_MAX_SIZE, TRADER_TREE_MAX_SIZE};
+use solana_sdk::{
+    instruction::{AccountMeta, Instruction},
+    pubkey::Pubkey,
+    signature::Keypair,
+    signer::Signer,
+    system_program,
+    transaction::Transaction,
+};
 const INIT_SOL_BAL: u64 = 1_000_000_000_000;
 
 pub struct TestClient {
@@ -16,6 +25,17 @@ pub struct TestClient {
     pub mint_quote: Pubkey,
     pub atas_base: Vec<Pubkey>,
     pub atas_quote: Vec<Pubkey>,
+    // pda
+    pub state: Pubkey,
+    pub base_vault: Pubkey,
+    pub quote_vault: Pubkey,
+    pub base_vault_bump: u8,
+    pub quote_vault_bump: u8,
+
+    // tree
+    pub asks: Pubkey,
+    pub bids: Pubkey,
+    pub traders: Pubkey,
 }
 
 impl TestClient {
@@ -33,12 +53,20 @@ impl TestClient {
             admin: pubkeys.remove(0),
             users_keypairs: keypairs,
             users: pubkeys,
-            testing_program_id: Pubkey::default(),
+            testing_program_id: ID,
             mint_base: Pubkey::default(),
             mint_quote: Pubkey::default(),
             atas_base: Vec::new(),
             atas_quote: Vec::new(),
             current_user_index: 0,
+            base_vault: Pubkey::default(),
+            quote_vault: Pubkey::default(),
+            state: Pubkey::default(),
+            asks: Pubkey::default(),
+            bids: Pubkey::default(),
+            traders: Pubkey::default(),
+            base_vault_bump: 0,
+            quote_vault_bump: 0,
         }
     }
 
@@ -49,13 +77,51 @@ impl TestClient {
         init_user_base_bal: u64,
         init_user_quote_bal: u64,
     ) {
+        // deploy program
+        self.svm
+            .add_program_from_file(
+                self.testing_program_id,
+                "../order_book_dex/target/deploy/order_book_dex.so",
+            )
+            .unwrap();
+
         self.svm.airdrop(&self.admin, INIT_SOL_BAL).unwrap();
         self.users
             .iter()
             .for_each(|p| _ = self.svm.airdrop(p, INIT_SOL_BAL).unwrap());
 
+        // cal pda
+        (self.state, _) = Pubkey::find_program_address(&[b"state"], &self.testing_program_id);
+        (self.base_vault, self.base_vault_bump) =
+            Pubkey::find_program_address(&[b"base_vault"], &self.testing_program_id);
+        (self.quote_vault, self.quote_vault_bump) =
+            Pubkey::find_program_address(&[b"quote_vault"], &self.testing_program_id);
+
+        // create 3 trees accounts
+        self.asks = create_common_account(
+            &mut self.svm,
+            ANCHOR_DISCRIMINATOR + 32 + 64 * ORDER_TREE_MAX_SIZE,
+            &self.testing_program_id,
+            &self.admin_kepair,
+        );
+        println!("Create asks account: {}", self.asks);
+        self.bids = create_common_account(
+            &mut self.svm,
+            ANCHOR_DISCRIMINATOR + 32 + 64 * ORDER_TREE_MAX_SIZE,
+            &self.testing_program_id,
+            &self.admin_kepair,
+        );
+        println!("Create bids account: {}", self.bids);
+        self.traders = create_common_account(
+            &mut self.svm,
+            ANCHOR_DISCRIMINATOR + 32 + 80 * TRADER_TREE_MAX_SIZE,
+            &self.testing_program_id,
+            &self.admin_kepair,
+        );
+        println!("Create traders account: {}", self.traders);
+
         // create base & quote mint
-        self.mint_base = create_token2022_mint(
+        self.mint_base = create_token_mint(
             &mut self.svm,
             base_mint_decimal,
             &self.admin_kepair,
@@ -74,14 +140,14 @@ impl TestClient {
             .iter()
             .map(|pk| {
                 (
-                    create_ata2022(&mut self.svm, &self.admin_kepair, pk, &self.mint_base),
+                    create_ata(&mut self.svm, &self.admin_kepair, pk, &self.mint_base),
                     create_ata(&mut self.svm, &self.admin_kepair, pk, &self.mint_quote),
                 )
             })
             .unzip();
 
         // mint to base & quote
-        mint_to_token2022(
+        mint_to_token(
             &mut self.svm,
             &self.mint_base,
             &self.atas_base,
@@ -95,5 +161,52 @@ impl TestClient {
             &self.admin_kepair,
             &vec![init_user_quote_bal; self.users.len()],
         );
+    }
+
+    pub fn set_current_user_index(&mut self, index: u8) {
+        self.current_user_index = index;
+    }
+
+    pub fn get_state(&self) -> State {
+        let data = &mut &self.svm.get_account(&self.state).unwrap().data[ANCHOR_DISCRIMINATOR..];
+        State::deserialize(data).unwrap()
+    }
+
+    // program functions
+    pub fn initialize(&mut self, params: &InitializeParams) -> TransactionResult {
+        let discriminator = generate_discriminator("initialize");
+
+        let mut data = Vec::new();
+        data.extend_from_slice(&discriminator);
+        params.serialize(&mut data).unwrap();
+
+        let account_meta = vec![
+            AccountMeta::new(self.admin, true),
+            AccountMeta::new(self.state, false),
+            AccountMeta::new_readonly(self.mint_base, false),
+            AccountMeta::new_readonly(self.mint_quote, false),
+            AccountMeta::new(self.base_vault, false),
+            AccountMeta::new(self.quote_vault, false),
+            AccountMeta::new(self.asks, false),
+            AccountMeta::new(self.bids, false),
+            AccountMeta::new(self.traders, false),
+            AccountMeta::new_readonly(system_program::ID, false),
+            AccountMeta::new_readonly(TOKEN_PROGRAM_ID, false),
+        ];
+
+        let ix = Instruction {
+            program_id: self.testing_program_id,
+            accounts: account_meta,
+            data,
+        };
+
+        let tx = Transaction::new_signed_with_payer(
+            &[ix],
+            Some(&self.admin),
+            &[&self.admin_kepair],
+            self.svm.latest_blockhash(),
+        );
+
+        self.svm.send_transaction(tx)
     }
 }
