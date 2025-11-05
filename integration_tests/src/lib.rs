@@ -150,6 +150,18 @@ async fn test_deposit() {
     };
 
     test_cli.deposit(&params).unwrap();
+    let state = test_cli.get_state();
+    let trader_account = test_cli.get_trader_account();
+    assert_eq!(trader_account.base_lots_locked, 0);
+    assert_eq!(trader_account.quote_lots_locked, 0);
+    assert_eq!(
+        trader_account.base_lots_free,
+        params.base_atoms_to_deposit / state.base_lot_size
+    );
+    assert_eq!(
+        trader_account.quote_lots_free,
+        params.quote_atoms_to_deposit / state.quote_lot_size
+    );
 
     assert_eq!(
         test_cli.get_base_vault_balance() - base_vault_bal_before,
@@ -222,6 +234,19 @@ async fn test_withdraw() {
     };
 
     test_cli.withdraw(&params).unwrap();
+
+    let state = test_cli.get_state();
+    let trader_account = test_cli.get_trader_account();
+    assert_eq!(trader_account.base_lots_locked, 0);
+    assert_eq!(trader_account.quote_lots_locked, 0);
+    assert_eq!(
+        trader_account.base_lots_free,
+        (10_000_000 - params.base_atoms_to_withdraw) / state.base_lot_size
+    );
+    assert_eq!(
+        trader_account.quote_lots_free,
+        (2000 - params.quote_atoms_to_withdraw) / state.quote_lot_size
+    );
 
     assert_eq!(
         base_vault_bal_before - test_cli.get_base_vault_balance(),

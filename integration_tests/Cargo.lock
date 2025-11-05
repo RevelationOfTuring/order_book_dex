@@ -1613,10 +1613,14 @@ version = "0.1.0"
 dependencies = [
  "anchor-lang",
  "anchor-spl",
+ "bytemuck",
  "litesvm",
+ "num-derive",
+ "num-traits",
  "order_book_dex",
  "solana-program",
  "solana-sdk",
+ "static_assertions",
  "tokio",
 ]
 

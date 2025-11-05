@@ -1,10 +1,11 @@
 use crate::{
     common::helper::*,
     params::{DepositParams, InitializeParams, WithdrawParams},
-    state::State,
+    state::{State, TraderAccount, TraderId, TraderTree},
 };
 use anchor_lang::{AnchorDeserialize, AnchorSerialize};
 use anchor_spl::{token::ID as TOKEN_PROGRAM_ID, token_2022::ID as TOKEN_2022_PROGRAM_ID};
+use bytemuck::try_from_bytes;
 use litesvm::{LiteSVM, types::TransactionResult};
 use order_book_dex::{ANCHOR_DISCRIMINATOR, ID, ORDER_TREE_MAX_SIZE, TRADER_TREE_MAX_SIZE};
 use solana_sdk::{
@@ -248,6 +249,13 @@ impl TestClient {
 
     pub fn get_current_user_quote_ata_balance(&self) -> u64 {
         check_atas_balance(&self.svm, &[*self.current_user_quote_ata()])[0]
+    }
+
+    pub fn get_trader_account(&self) -> TraderAccount {
+        let data = &mut &self.svm.get_account(&self.traders).unwrap().data[ANCHOR_DISCRIMINATOR..];
+        let traders: &TraderTree = try_from_bytes(data).unwrap();
+        let trader_index = traders.get_trader_index(self.current_signer()).unwrap();
+        *traders.get_trader_account_from_trader_index(trader_index)
     }
 
     pub fn deposit(&mut self, params: &DepositParams) -> TransactionResult {

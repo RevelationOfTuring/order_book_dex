@@ -7,7 +7,11 @@ edition = "2024"
 order_book_dex = { path = "../order_book_dex/programs/order_book_dex" }
 anchor-spl = "0.31.1"
 anchor-lang = "0.31.1"
+num-derive = "0.4.2"
+num-traits = "0.2.19"
+bytemuck = "1.24.0"
 litesvm = "0.7.1"
 solana-sdk = "2.3.1"
 solana-program = "2.3.0"
 tokio = { version = "1.48.0", features = ["full"] }
+static_assertions = "1.1.0"
