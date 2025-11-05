@@ -34,4 +34,10 @@ pub enum OrderBookDexErr {
     InvalidQuoteAtomsToWithdraw,
     #[msg("Withdraw: No amount to withdraw")]
     ZeroAtomsToWithdraw,
+    #[msg("Place limit order: order type must be Limit")]
+    InvalidOrderType,
+    #[msg("Place limit order: No trader index")]
+    NoTraderIndex,
+    #[msg("Place limit order: Order data has insufficient funds")]
+    OrderDataHasInsufficientFunds,
 }

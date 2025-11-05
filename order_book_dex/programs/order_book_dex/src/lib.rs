@@ -4,11 +4,13 @@
 use anchor_lang::prelude::*;
 pub mod constants;
 pub mod errors;
+pub mod events;
 pub mod instructions;
 pub mod state;
 
 pub use constants::*;
 pub use errors::OrderBookDexErr;
+pub use events;
 pub use instructions::*;
 pub use state::*;
 
@@ -28,5 +30,9 @@ pub mod order_book_dex {
 
     pub fn withdraw(ctx: Context<DepositOrWithdraw>, params: WithdrawParams) -> Result<()> {
         handle_withdraw(ctx, params)
+    }
+
+    pub fn place_limit_order(ctx: Context<PlaceLimitOrder>, order_data: OrderData) -> Result<()> {
+        handle_place_limit_order(ctx, order_data)
     }
 }
