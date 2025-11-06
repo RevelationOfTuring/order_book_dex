@@ -50,7 +50,7 @@ $ anchor clean
 
 测试用例位于工程路径的/integration_tests/src/lib.rs文件中：
 
-（用于时间原因，测试用例尚未cover将全部的Error，只检测了关键的Error抛出情况）
+（用于时间原因，测试用例尚未cover全部的Error，只检测了关键的Error抛出情况）
 
 ```rust
 #[tokio::test]
