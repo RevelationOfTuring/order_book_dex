@@ -1,7 +1,7 @@
 use crate::{
     common::helper::*,
     params::{DepositParams, InitializeParams, WithdrawParams},
-    state::{State, TraderAccount, TraderTree},
+    state::{OrderData, OrderTree, Side, State, TraderAccount, TraderTree},
 };
 use anchor_lang::{AnchorDeserialize, AnchorSerialize};
 use anchor_spl::{token::ID as TOKEN_PROGRAM_ID, token_2022::ID as TOKEN_2022_PROGRAM_ID};
@@ -260,6 +260,16 @@ impl TestClient {
         *traders.get_trader_account_from_trader_index(trader_index)
     }
 
+    pub fn get_books(&self) -> (OrderTree, OrderTree) {
+        let data_asks =
+            &mut &self.svm.get_account(&self.asks).unwrap().data[ANCHOR_DISCRIMINATOR..];
+        let asks: OrderTree = *try_from_bytes(data_asks).unwrap();
+        let data_bids =
+            &mut &self.svm.get_account(&self.bids).unwrap().data[ANCHOR_DISCRIMINATOR..];
+        let bids: OrderTree = *try_from_bytes(data_bids).unwrap();
+        (asks, bids)
+    }
+
     // Assume to buy 2.5 sol with 100.5u/sol
     pub fn get_price_in_ticks_and_num_base_lots_from_dollar(
         &self,
@@ -338,6 +348,57 @@ impl TestClient {
             AccountMeta::new(self.quote_vault, false),
             AccountMeta::new(self.traders, false),
             AccountMeta::new_readonly(TOKEN_PROGRAM_ID, false),
+        ];
+
+        let ix = Instruction {
+            program_id: self.testing_program_id,
+            accounts: account_meta,
+            data,
+        };
+
+        let tx = Transaction::new_signed_with_payer(
+            &[ix],
+            Some(self.current_signer()),
+            &[self.current_signer_keypair()],
+            self.svm.latest_blockhash(),
+        );
+
+        self.svm.send_transaction(tx)
+    }
+
+    pub fn place_limit_order(
+        &mut self,
+        side: Side,
+        // 100.5
+        dollar_price: f64,
+        // 2.5
+        base_amount_without_decimal: f64,
+    ) -> TransactionResult {
+        let discriminator = generate_discriminator("place_limit_order");
+        let (price_in_ticks, num_base_lots) = self
+            .get_price_in_ticks_and_num_base_lots_from_dollar(
+                dollar_price,
+                base_amount_without_decimal,
+            );
+
+        let order_data = OrderData::Limit {
+            side,
+            price_in_ticks,
+            num_base_lots,
+            last_valid_slot: None,
+            last_valid_unix_timestamp_in_seconds: None,
+        };
+
+        let mut data = Vec::new();
+        data.extend_from_slice(&discriminator);
+        order_data.serialize(&mut data).unwrap();
+
+        let account_meta = vec![
+            AccountMeta::new(*self.current_signer(), true),
+            AccountMeta::new(self.state, false),
+            AccountMeta::new(self.asks, false),
+            AccountMeta::new(self.bids, false),
+            AccountMeta::new(self.traders, false),
         ];
 
         let ix = Instruction {

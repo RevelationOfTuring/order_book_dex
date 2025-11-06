@@ -53,7 +53,7 @@ impl Ord for OrderId {
 }
 
 #[zero_copy]
-#[derive(Eq, PartialEq, Default)]
+#[derive(Eq, PartialEq, Default, Debug)]
 pub struct RestingOrder {
     pub trader_index: u64,
     pub num_base_lots: u64,

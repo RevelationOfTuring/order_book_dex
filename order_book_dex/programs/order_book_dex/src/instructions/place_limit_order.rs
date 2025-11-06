@@ -8,6 +8,7 @@ pub struct PlaceLimitOrder<'info> {
     #[account(mut)]
     pub user: Signer<'info>,
     #[account(
+        mut,
         seeds=[b"state".as_ref()],
         bump,
         has_one=asks,

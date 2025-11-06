@@ -313,6 +313,83 @@ async fn test_place_limit_order() {
         })
         .unwrap();
 
-    let (price_in_ticks, num_base_lots) =
+    // Place the first bid order
+    test_cli
+        .place_limit_order(state::Side::Bid, 100.5, 0.5)
+        .unwrap();
+
+    let (asks, mut bids) = test_cli.get_books();
+    assert_eq!(asks.len(), 0);
+    assert_eq!(bids.len(), 1);
+    let (p_in_tks, n_base_lots) =
         test_cli.get_price_in_ticks_and_num_base_lots_from_dollar(100.5, 0.5);
+    let (o_id, o) = bids.get_min().unwrap();
+    assert_eq!(o_id.price_in_ticks, p_in_tks);
+    assert_eq!(o_id.order_sequence_number, !1);
+    assert_eq!(o.num_base_lots, n_base_lots);
+    assert_eq!(test_cli.get_state().order_sequence_number, 2);
+
+    // Place the second bid order
+    test_cli
+        .place_limit_order(state::Side::Bid, 101.5, 0.3)
+        .unwrap();
+
+    let (asks, mut bids) = test_cli.get_books();
+    assert_eq!(asks.len(), 0);
+    assert_eq!(bids.len(), 2);
+    let (p_in_tks, n_base_lots) =
+        test_cli.get_price_in_ticks_and_num_base_lots_from_dollar(101.5, 0.3);
+    let (o_id, o) = bids.get_min().unwrap();
+    assert_eq!(o_id.price_in_ticks, p_in_tks);
+    assert_eq!(o_id.order_sequence_number, !2);
+    assert_eq!(o.num_base_lots, n_base_lots);
+    assert_eq!(test_cli.get_state().order_sequence_number, 3);
+
+    // Place the first ask order
+    test_cli
+        .place_limit_order(state::Side::Ask, 111.1, 0.1)
+        .unwrap();
+
+    let (mut asks, bids) = test_cli.get_books();
+    assert_eq!(asks.len(), 1);
+    assert_eq!(bids.len(), 2);
+    let (p_in_tks, n_base_lots) =
+        test_cli.get_price_in_ticks_and_num_base_lots_from_dollar(111.1, 0.1);
+    let (o_id, o) = asks.get_min().unwrap();
+    assert_eq!(o_id.price_in_ticks, p_in_tks);
+    assert_eq!(o_id.order_sequence_number, 3);
+    assert_eq!(o.num_base_lots, n_base_lots);
+    assert_eq!(test_cli.get_state().order_sequence_number, 4);
+
+    // Place an ask order to match partially
+    test_cli
+        .place_limit_order(state::Side::Ask, 1.0, 0.2)
+        .unwrap();
+
+    let (asks, mut bids) = test_cli.get_books();
+    assert_eq!(asks.len(), 1);
+    assert_eq!(bids.len(), 2);
+    let (p_in_tks, n_base_lots) =
+        test_cli.get_price_in_ticks_and_num_base_lots_from_dollar(101.5, 0.1); // 0.1 = 0.3-0.2(partially match)
+    let (o_id, o) = bids.get_min().unwrap();
+    assert_eq!(o_id.price_in_ticks, p_in_tks);
+    assert_eq!(o.num_base_lots, n_base_lots);
+    assert_eq!(test_cli.get_state().order_sequence_number, 4);
+
+    // Place an ask order to match partially
+    test_cli
+        .place_limit_order(state::Side::Ask, 1.0, 0.1)
+        .unwrap();
+
+    let (asks, mut bids) = test_cli.get_books();
+    assert_eq!(asks.len(), 1);
+    // the aggressive order is fully matched
+    assert_eq!(bids.len(), 1);
+    // original buy 2 -> buy 1
+    let (p_in_tks, n_base_lots) =
+        test_cli.get_price_in_ticks_and_num_base_lots_from_dollar(100.5, 0.5);
+    let (o_id, o) = bids.get_min().unwrap();
+    assert_eq!(o_id.price_in_ticks, p_in_tks);
+    assert_eq!(o.num_base_lots, n_base_lots);
+    assert_eq!(test_cli.get_state().order_sequence_number, 4);
 }
