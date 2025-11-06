@@ -304,8 +304,6 @@ async fn test_place_limit_order() {
         })
         .unwrap();
 
-    dbg!(test_cli.get_state());
-
     test_cli
         .deposit(&DepositParams {
             quote_atoms_to_deposit: 1000 * 10u64.pow(quote_decimal),
@@ -423,8 +421,6 @@ async fn test_cancel_order() {
             fee_collector: test_cli.admin,
         })
         .unwrap();
-
-    dbg!(test_cli.get_state());
 
     test_cli
         .deposit(&DepositParams {
