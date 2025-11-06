@@ -273,3 +273,46 @@ async fn test_withdraw() {
     let err = test_cli.withdraw(&wrong_params).unwrap_err();
     assert_err_code(err, 6015);
 }
+
+#[tokio::test]
+async fn test_place_limit_order() {
+    let mut test_cli = test_client::TestClient::new(3);
+
+    let base_decimal = 9;
+    let quote_decimal = 6;
+
+    let init_user_base_bal = 100 * 10_u64.pow(base_decimal);
+    let init_user_quote_bal = 10000 * 10_u64.pow(quote_decimal);
+    test_cli.setup_env(
+        base_decimal as u8,
+        quote_decimal as u8,
+        init_user_base_bal,
+        init_user_quote_bal,
+    );
+
+    test_cli
+        .initialize(&InitializeParams {
+            // quote lots = 10^(5-1)=10^4
+            num_quote_lots_per_quote_unit: 100000,
+            // tick size = 10^4
+            tick_size_in_quote_lots_per_base_unit: 1000,
+            // base lots = 10^(9-3)=10^6
+            num_base_lots_per_base_unit: 1000,
+            maker_fee_bps: 0,
+            taker_fee_bps: 10,
+            fee_collector: test_cli.admin,
+        })
+        .unwrap();
+
+    dbg!(test_cli.get_state());
+
+    test_cli
+        .deposit(&DepositParams {
+            quote_atoms_to_deposit: 1000 * 10u64.pow(quote_decimal),
+            base_atoms_to_deposit: 100 * 10u64.pow(base_decimal),
+        })
+        .unwrap();
+
+    let (price_in_ticks, num_base_lots) =
+        test_cli.get_price_in_ticks_and_num_base_lots_from_dollar(100.5, 0.5);
+}

@@ -1,12 +1,14 @@
 use crate::{
     common::helper::*,
     params::{DepositParams, InitializeParams, WithdrawParams},
-    state::{State, TraderAccount, TraderId, TraderTree},
+    state::{State, TraderAccount, TraderTree},
 };
 use anchor_lang::{AnchorDeserialize, AnchorSerialize};
 use anchor_spl::{token::ID as TOKEN_PROGRAM_ID, token_2022::ID as TOKEN_2022_PROGRAM_ID};
 use bytemuck::try_from_bytes;
 use litesvm::{LiteSVM, types::TransactionResult};
+use num_bigint::BigInt;
+use num_traits::{FromPrimitive, ToPrimitive};
 use order_book_dex::{ANCHOR_DISCRIMINATOR, ID, ORDER_TREE_MAX_SIZE, TRADER_TREE_MAX_SIZE};
 use solana_sdk::{
     instruction::{AccountMeta, Instruction},
@@ -256,6 +258,30 @@ impl TestClient {
         let traders: &TraderTree = try_from_bytes(data).unwrap();
         let trader_index = traders.get_trader_index(self.current_signer()).unwrap();
         *traders.get_trader_account_from_trader_index(trader_index)
+    }
+
+    // Assume to buy 2.5 sol with 100.5u/sol
+    pub fn get_price_in_ticks_and_num_base_lots_from_dollar(
+        &self,
+        // 100.5
+        dollar_price: f64,
+        // 2.5
+        base_amount_without_decimal: f64,
+    ) -> (u64, u64) {
+        let state = self.get_state();
+        let num_quote_lots_b = BigInt::from_f64(
+            dollar_price
+                * 10u64.pow(state.quote_decimal as u32) as f64
+                * base_amount_without_decimal,
+        )
+        .unwrap()
+            / BigInt::from(state.quote_lot_size);
+        let num_base_lots =
+            (base_amount_without_decimal * state.num_base_lots_per_base_unit as f64) as u64;
+        let price_in_ticks = num_quote_lots_b * state.num_base_lots_per_base_unit
+            / num_base_lots
+            / state.tick_size_in_quote_lots_per_base_unit;
+        (price_in_ticks.to_u64().unwrap(), num_base_lots)
     }
 
     pub fn deposit(&mut self, params: &DepositParams) -> TransactionResult {

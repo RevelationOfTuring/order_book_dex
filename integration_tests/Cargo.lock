@@ -1615,6 +1615,7 @@ dependencies = [
  "anchor-spl",
  "bytemuck",
  "litesvm",
+ "num-bigint 0.4.6",
  "num-derive",
  "num-traits",
  "order_book_dex",
