@@ -1,15 +1,18 @@
 use crate::{
     common::helper::*,
-    params::{DepositParams, InitializeParams, WithdrawParams},
+    params::{CancelOrderParams, DepositParams, InitializeParams, WithdrawParams},
     state::{OrderData, OrderTree, Side, State, TraderAccount, TraderTree},
 };
 use anchor_lang::{AnchorDeserialize, AnchorSerialize};
+#[allow(unused_imports)]
 use anchor_spl::{token::ID as TOKEN_PROGRAM_ID, token_2022::ID as TOKEN_2022_PROGRAM_ID};
 use bytemuck::try_from_bytes;
 use litesvm::{LiteSVM, types::TransactionResult};
 use num_bigint::BigInt;
 use num_traits::{FromPrimitive, ToPrimitive};
 use order_book_dex::{ANCHOR_DISCRIMINATOR, ID, ORDER_TREE_MAX_SIZE, TRADER_TREE_MAX_SIZE};
+
+#[allow(deprecated)]
 use solana_sdk::{
     instruction::{AccountMeta, Instruction},
     pubkey::Pubkey,
@@ -398,6 +401,55 @@ impl TestClient {
             AccountMeta::new(self.state, false),
             AccountMeta::new(self.asks, false),
             AccountMeta::new(self.bids, false),
+            AccountMeta::new(self.traders, false),
+        ];
+
+        let ix = Instruction {
+            program_id: self.testing_program_id,
+            accounts: account_meta,
+            data,
+        };
+
+        let tx = Transaction::new_signed_with_payer(
+            &[ix],
+            Some(self.current_signer()),
+            &[self.current_signer_keypair()],
+            self.svm.latest_blockhash(),
+        );
+
+        self.svm.send_transaction(tx)
+    }
+
+    pub fn cancel_order(
+        &mut self,
+        side: Side,
+        dollar_price: f64,
+        order_sequence_number: u64,
+    ) -> TransactionResult {
+        let discriminator = generate_discriminator("cancel_order");
+        let (price_in_ticks, _) =
+            self.get_price_in_ticks_and_num_base_lots_from_dollar(dollar_price, 1.0);
+
+        let params = CancelOrderParams {
+            side,
+            price_in_ticks,
+            order_sequence_number,
+        };
+
+        let mut data = Vec::new();
+        data.extend_from_slice(&discriminator);
+        params.serialize(&mut data).unwrap();
+
+        let account_meta = vec![
+            AccountMeta::new(*self.current_signer(), true),
+            AccountMeta::new(self.state, false),
+            AccountMeta::new(
+                match side {
+                    Side::Bid => self.bids,
+                    Side::Ask => self.asks,
+                },
+                false,
+            ),
             AccountMeta::new(self.traders, false),
         ];
 

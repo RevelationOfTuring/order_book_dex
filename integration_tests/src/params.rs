@@ -1,5 +1,7 @@
 use anchor_lang::prelude::*;
 
+use crate::state::Side;
+
 #[derive(AnchorSerialize, AnchorDeserialize)]
 pub struct InitializeParams {
     pub num_quote_lots_per_quote_unit: u64,
@@ -20,4 +22,11 @@ pub struct DepositParams {
 pub struct WithdrawParams {
     pub quote_atoms_to_withdraw: u64,
     pub base_atoms_to_withdraw: u64,
+}
+
+#[derive(AnchorDeserialize, AnchorSerialize)]
+pub struct CancelOrderParams {
+    pub side: Side,
+    pub price_in_ticks: u64,
+    pub order_sequence_number: u64,
 }

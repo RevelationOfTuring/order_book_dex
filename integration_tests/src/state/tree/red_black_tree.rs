@@ -1,3 +1,4 @@
+#![allow(warnings)]
 #[cfg(feature = "idl-build")]
 use anchor_lang::idl::types::*;
 use bytemuck::{Pod, Zeroable};

@@ -1,3 +1,4 @@
+#![allow(warnings)]
 #[cfg(feature = "idl-build")]
 use anchor_lang::idl::types::*;
 use bytemuck::{Pod, Zeroable};
@@ -83,10 +84,8 @@ pub struct Node<T: Copy + Clone + Pod + Zeroable + Default, const NUM_REGISTERS:
 }
 
 #[cfg(feature = "idl-build")]
-impl<
-        T: Copy + Clone + Pod + Zeroable + Default + anchor_lang::IdlBuild,
-        const NUM_REGISTERS: usize,
-    > anchor_lang::IdlBuild for Node<T, NUM_REGISTERS>
+impl<T: Copy + Clone + Pod + Zeroable + Default + anchor_lang::IdlBuild, const NUM_REGISTERS: usize>
+    anchor_lang::IdlBuild for Node<T, NUM_REGISTERS>
 {
     fn create_type() -> Option<IdlTypeDef> {
         Some(IdlTypeDef {
@@ -222,10 +221,10 @@ pub struct NodeAllocator<
 
 #[cfg(feature = "idl-build")]
 impl<
-        T: Default + Copy + Clone + Pod + Zeroable + anchor_lang::IdlBuild,
-        const MAX_SIZE: usize,
-        const NUM_REGISTERS: usize,
-    > anchor_lang::IdlBuild for NodeAllocator<T, MAX_SIZE, NUM_REGISTERS>
+    T: Default + Copy + Clone + Pod + Zeroable + anchor_lang::IdlBuild,
+    const MAX_SIZE: usize,
+    const NUM_REGISTERS: usize,
+> anchor_lang::IdlBuild for NodeAllocator<T, MAX_SIZE, NUM_REGISTERS>
 {
     fn create_type() -> Option<IdlTypeDef> {
         Some(IdlTypeDef {
@@ -313,33 +312,27 @@ impl<
 }
 
 unsafe impl<
-        T: Default + Copy + Clone + Pod + Zeroable,
-        const MAX_SIZE: usize,
-        const NUM_REGISTERS: usize,
-    > Zeroable for NodeAllocator<T, MAX_SIZE, NUM_REGISTERS>
+    T: Default + Copy + Clone + Pod + Zeroable,
+    const MAX_SIZE: usize,
+    const NUM_REGISTERS: usize,
+> Zeroable for NodeAllocator<T, MAX_SIZE, NUM_REGISTERS>
 {
 }
 unsafe impl<
-        T: Default + Copy + Clone + Pod + Zeroable,
-        const MAX_SIZE: usize,
-        const NUM_REGISTERS: usize,
-    > Pod for NodeAllocator<T, MAX_SIZE, NUM_REGISTERS>
+    T: Default + Copy + Clone + Pod + Zeroable,
+    const MAX_SIZE: usize,
+    const NUM_REGISTERS: usize,
+> Pod for NodeAllocator<T, MAX_SIZE, NUM_REGISTERS>
 {
 }
 
-impl<
-        T: Default + Copy + Clone + Pod + Zeroable,
-        const MAX_SIZE: usize,
-        const NUM_REGISTERS: usize,
-    > ZeroCopy for NodeAllocator<T, MAX_SIZE, NUM_REGISTERS>
+impl<T: Default + Copy + Clone + Pod + Zeroable, const MAX_SIZE: usize, const NUM_REGISTERS: usize>
+    ZeroCopy for NodeAllocator<T, MAX_SIZE, NUM_REGISTERS>
 {
 }
 
-impl<
-        T: Default + Copy + Clone + Pod + Zeroable,
-        const MAX_SIZE: usize,
-        const NUM_REGISTERS: usize,
-    > Default for NodeAllocator<T, MAX_SIZE, NUM_REGISTERS>
+impl<T: Default + Copy + Clone + Pod + Zeroable, const MAX_SIZE: usize, const NUM_REGISTERS: usize>
+    Default for NodeAllocator<T, MAX_SIZE, NUM_REGISTERS>
 {
     fn default() -> Self {
         assert!(NUM_REGISTERS >= 1);
@@ -354,11 +347,8 @@ impl<
     }
 }
 
-impl<
-        T: Default + Copy + Clone + Pod + Zeroable,
-        const MAX_SIZE: usize,
-        const NUM_REGISTERS: usize,
-    > NodeAllocator<T, MAX_SIZE, NUM_REGISTERS>
+impl<T: Default + Copy + Clone + Pod + Zeroable, const MAX_SIZE: usize, const NUM_REGISTERS: usize>
+    NodeAllocator<T, MAX_SIZE, NUM_REGISTERS>
 {
     pub fn new() -> Self {
         Self::default()

@@ -50,4 +50,6 @@ pub enum OrderBookDexErr {
     FailToGetOrder,
     #[msg("Fail to cancel order")]
     FailToCancelOrder,
+    #[msg("Cancel order: The order can only be cancelled by its owner")]
+    NoOwnershipOfTheOrder,
 }
