@@ -40,4 +40,10 @@ pub enum OrderBookDexErr {
     NoTraderIndex,
     #[msg("Place limit order: Order data has insufficient funds")]
     OrderDataHasInsufficientFunds,
+    #[msg("Book is full already")]
+    BookIsFull,
+    #[msg("PlaceOrder: Failed")]
+    PlaceOrderFailed,
+    #[msg("Check: Deposited funds were insufficient to execute the order")]
+    InsufficientFundToExecuteOrder
 }

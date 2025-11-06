@@ -32,7 +32,7 @@ pub fn handle_withdraw(ctx: Context<DepositOrWithdraw>, params: WithdrawParams) 
             OrderBookDexErr::ExcessiveBaseAtomsToWithdraw
         );
 
-        user_account.withdraw_base_lots(withdraw_base_lots);
+        user_account.use_free_base_lots(withdraw_base_lots);
 
         // transfer
         utils::transfer_token_with_signer_and_mint_checked(
@@ -57,7 +57,7 @@ pub fn handle_withdraw(ctx: Context<DepositOrWithdraw>, params: WithdrawParams) 
             OrderBookDexErr::ExcessiveQuoteAtomsToWithdraw
         );
 
-        user_account.withdraw_quote_lots(withdraw_quote_lots);
+        user_account.use_free_quote_lots(withdraw_quote_lots);
 
         // transfer
         utils::transfer_token_with_signer_and_mint_checked(

@@ -122,4 +122,14 @@ impl State {
             / self.num_base_lots_per_base_unit
             * self.num_base_lots_per_base_unit
     }
+
+    #[inline(always)]
+    // Adjusted quote lots, rounded down to the nearest multiple of base_lots_per_base_unit
+    pub fn round_adjusted_quote_lots_down_to_multiple_of_base_lots_per_base_unit(
+        &self,
+        num_adjusted_quote_lots: u64,
+    ) -> u64 {
+        num_adjusted_quote_lots / self.num_base_lots_per_base_unit
+            * self.num_base_lots_per_base_unit
+    }
 }

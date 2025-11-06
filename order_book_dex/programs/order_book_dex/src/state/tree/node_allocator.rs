@@ -2,6 +2,7 @@
 use anchor_lang::idl::types::*;
 use bytemuck::{Pod, Zeroable};
 use num_derive::FromPrimitive;
+#[allow(unused_imports)]
 use std::collections::BTreeMap;
 use std::mem::{align_of, size_of};
 

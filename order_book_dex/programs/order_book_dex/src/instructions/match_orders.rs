@@ -118,7 +118,7 @@ pub fn match_orders(
         inner_order.process_match(matched_adjusted_quote_lots, matched_base_lots);
 
         // Calculate the fee
-        let matched_fee =
+        let matched_fee_in_quote_lots =
             state.round_adjusted_quote_lots_up_to_multiple_of_base_lots_per_base_unit(
                 state.compute_fee_base(matched_adjusted_quote_lots),
             ) / state.num_base_lots_per_base_unit;
@@ -129,11 +129,12 @@ pub fn match_orders(
         if matched_base_lots != 0 {
             // The fill event is recorded
             emit!(events::OrderFilled {
-                taker_id: *trader,
-                maker_id: traders.get_trader_id_from_index(trader_index).pk,
+                taker: *trader,
+                maker: traders.get_trader_id_from_index(trader_index).pk,
                 price_in_ticks: order_id.price_in_ticks,
                 order_sequence_number: order_id.order_sequence_number,
                 base_lots_filled: matched_base_lots,
+                matched_fee_in_quote_lots
             });
         } else if !inner_order.should_terminate {
             // Sanity check
@@ -153,17 +154,16 @@ pub fn match_orders(
         }
     }
 
-    //  //========================================== end while========================================================
-    // inflight_order.quote_lot_fees = market
-    //     .round_adjusted_quote_lots_up(market.compute_fee_base(total_matched_adjusted_quote_lots))
-    //     / market.num_base_lots_per_base_unit;
-    // // update market.unclaimed_quote_lot_fees
-    // market.unclaimed_quote_lot_fees += inflight_order.quote_lot_fees;
-    // Some(RestingOrder::new(
-    //     current_trader_index as u64,
-    //     inflight_order.base_lot_budget,
-    //     inflight_order.last_valid_slot,
-    //     inflight_order.last_valid_unix_timestamp_in_seconds,
-    // ))
-    None
+    //========================================== out of while ========================================================
+    // Calculate the total fee as taker
+    inner_order.quote_lot_fees =
+        state.round_adjusted_quote_lots_up_to_multiple_of_base_lots_per_base_unit(
+            state.compute_fee_base(total_matched_adjusted_quote_lots),
+        ) / state.num_base_lots_per_base_unit;
+    Some(RestingOrder::new(
+        current_trader_index as u64,
+        inner_order.base_lot_budget,
+        inner_order.last_valid_slot,
+        inner_order.last_valid_unix_timestamp_in_seconds,
+    ))
 }

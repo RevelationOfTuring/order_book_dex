@@ -79,12 +79,12 @@ impl TraderAccount {
     }
 
     #[inline(always)]
-    pub fn withdraw_quote_lots(&mut self, quote_lots: u64) {
+    pub fn use_free_quote_lots(&mut self, quote_lots: u64) {
         self.quote_lots_free -= quote_lots
     }
 
     #[inline(always)]
-    pub fn withdraw_base_lots(&mut self, base_lots: u64) {
+    pub fn use_free_base_lots(&mut self, base_lots: u64) {
         self.base_lots_free -= base_lots
     }
 }

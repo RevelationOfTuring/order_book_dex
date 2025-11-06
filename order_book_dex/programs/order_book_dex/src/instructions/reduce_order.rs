@@ -1,9 +1,4 @@
-use anchor_lang::emit;
-
-use crate::{
-    events::{self, OrderFilled},
-    MatchingResult, OrderId, OrderTree, Side, State, TraderTree,
-};
+use crate::{MatchingResult, OrderId, OrderTree, Side, State, TraderTree};
 
 #[inline(always)]
 pub fn reduce_order_from_book(

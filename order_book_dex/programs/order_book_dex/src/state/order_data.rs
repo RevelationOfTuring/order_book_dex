@@ -41,6 +41,10 @@ impl OrderData {
         matches!(self, Self::ImmediateOrCancel { .. })
     }
 
+    pub fn is_take_only(&self) -> bool {
+        self.is_ioc()
+    }
+
     pub fn side(&self) -> Side {
         match self {
             Self::Limit { side, .. } => *side,

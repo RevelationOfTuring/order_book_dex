@@ -9,10 +9,12 @@ pub struct InnerOrder {
     // Available base lots to fill against the book adjusted for fees
     pub base_lot_budget: u64,
     // Available adjusted quote lots to fill against the book adjusted for fees
+    // Note: adjusted quote lots = value, not the quote lots
     pub adjusted_quote_lot_budget: u64,
     // Number of lots matched in the trade
     pub matched_base_lots: u64,
     // Number of adjusted quote lots matched in the trade
+    // Note: adjusted quote lots = value, not the quote lots
     pub matched_adjusted_quote_lots: u64,
     // Number of quote lots paid in fees
     pub quote_lot_fees: u64,

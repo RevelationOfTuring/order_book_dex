@@ -10,7 +10,6 @@ pub mod state;
 
 pub use constants::*;
 pub use errors::OrderBookDexErr;
-pub use events;
 pub use instructions::*;
 pub use state::*;
 

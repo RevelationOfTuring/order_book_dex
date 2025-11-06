@@ -3,9 +3,10 @@ use anchor_lang::idl::types::*;
 use bytemuck::{Pod, Zeroable};
 use num_derive::FromPrimitive;
 use num_traits::FromPrimitive;
+#[allow(unused_imports)]
+use std::collections::BTreeMap;
 use std::{
     cmp::Ordering,
-    collections::BTreeMap,
     fmt::Debug,
     ops::{Index, IndexMut},
     vec,
