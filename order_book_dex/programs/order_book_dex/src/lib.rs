@@ -34,4 +34,8 @@ pub mod order_book_dex {
     pub fn place_limit_order(ctx: Context<PlaceLimitOrder>, order_data: OrderData) -> Result<()> {
         handle_place_limit_order(ctx, order_data)
     }
+
+    pub fn cancel_order(ctx: Context<CancelOrder>, params: CancelOrderParams) -> Result<()> {
+        handle_cancel_order(ctx, params)
+    }
 }

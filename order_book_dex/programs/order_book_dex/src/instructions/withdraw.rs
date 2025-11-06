@@ -1,6 +1,6 @@
 use anchor_lang::prelude::*;
 
-use crate::{utils, DepositOrWithdraw, OrderBookDexErr};
+use crate::{events, utils, DepositOrWithdraw, OrderBookDexErr};
 
 #[derive(AnchorDeserialize, AnchorSerialize)]
 pub struct WithdrawParams {
@@ -71,5 +71,12 @@ pub fn handle_withdraw(ctx: Context<DepositOrWithdraw>, params: WithdrawParams) 
             state.quote_vault_bump,
         )?
     }
+
+    emit!(events::Withdraw {
+        user: *user_key,
+        quote_atoms_to_withdraw: params.quote_atoms_to_withdraw,
+        base_atoms_to_withdraw: params.base_atoms_to_withdraw,
+    });
+
     Ok(())
 }

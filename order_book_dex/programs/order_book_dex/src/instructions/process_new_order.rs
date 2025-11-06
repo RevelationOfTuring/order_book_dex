@@ -248,7 +248,7 @@ pub fn place_order(
                 }
             }
 
-            emit!(events::PlaceNewOrder {
+            emit!(events::NewOrder {
                 maker: trader_id.pk,
                 side: side as u8,
                 price_in_ticks,

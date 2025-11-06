@@ -36,7 +36,7 @@ pub enum OrderBookDexErr {
     ZeroAtomsToWithdraw,
     #[msg("Place limit order: order type must be Limit")]
     InvalidOrderType,
-    #[msg("Place limit order: No trader index")]
+    #[msg("No trader index")]
     NoTraderIndex,
     #[msg("Place limit order: Order data has insufficient funds")]
     OrderDataHasInsufficientFunds,
@@ -45,5 +45,9 @@ pub enum OrderBookDexErr {
     #[msg("PlaceOrder: Failed")]
     PlaceOrderFailed,
     #[msg("Check: Deposited funds were insufficient to execute the order")]
-    InsufficientFundToExecuteOrder
+    InsufficientFundToExecuteOrder,
+    #[msg("Fail to get order with the order id")]
+    FailToGetOrder,
+    #[msg("Fail to cancel order")]
+    FailToCancelOrder,
 }

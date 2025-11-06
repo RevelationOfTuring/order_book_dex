@@ -19,3 +19,6 @@ pub use match_orders::*;
 
 pub mod reduce_order;
 pub use reduce_order::*;
+
+pub mod cancel_order;
+pub use cancel_order::*;

@@ -1,7 +1,7 @@
 use anchor_lang::prelude::*;
 use anchor_spl::token_interface::{Mint, TokenAccount, TokenInterface};
 
-use crate::{utils, OrderBookDexErr, State, TraderTree};
+use crate::{events, utils, OrderBookDexErr, State, TraderTree};
 
 #[derive(Accounts)]
 pub struct DepositOrWithdraw<'info> {
@@ -110,5 +110,12 @@ pub fn handle_deposit(ctx: Context<DepositOrWithdraw>, params: DepositParams) ->
             &ctx.accounts.token_program,
         )?
     }
+
+    emit!(events::Deposit {
+        user: *user_key,
+        quote_atoms_to_deposit: params.quote_atoms_to_deposit,
+        base_atoms_to_deposit: params.base_atoms_to_deposit,
+    });
+
     Ok(())
 }
